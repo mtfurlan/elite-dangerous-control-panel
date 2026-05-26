@@ -20,4 +20,5 @@ int ConfigButton::init(void)
 {
     MCPInput* mcp = (MCPInput*)hardware_data_source;
     last = !mcp->getPin(ButtonPin);
+    return 0;
 }

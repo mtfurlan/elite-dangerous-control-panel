@@ -1,14 +1,15 @@
 #pragma once
 
 #include "hid.h"
+#include "mcp.h"
 
 class Config
 {
 public:
-    void* hardware_data_source; // used so we can only run buttons that have updates
+    Input* hardware_data_source; // used so we can only run buttons that have updates
 
 
-    Config(void* input)
+    Config(Input* input)
         : hardware_data_source(input)
     {
     }

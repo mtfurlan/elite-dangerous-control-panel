@@ -16,7 +16,7 @@ public:
         JoystickButton(joystick_button),
         ButtonPin(button_pin),
         initialised(false),
-        last(false),
+        last(false)
     {
     }
     int init(void);

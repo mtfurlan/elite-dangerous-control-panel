@@ -24,8 +24,8 @@
 #define I2C_GPIO_PIN_SCL 5
 
 
-void hid_task(bool dirty, uint16_t* inputs);
-static void send_hid_report(uint8_t report_id, uint16_t btn);
+void hid_task(bool dirty, hid_button_report_t* report);
+static void send_hid_report(uint8_t report_id, hid_button_report_t* report);
 
 
 static led_state_t led_state = BLINK_NOT_MOUNTED;
@@ -33,6 +33,9 @@ static hid_incoming_data_t hid_incoming_data;
 
 MCPInput mcp_button0(i2c0, MCP_INPUT_ADDR, MCP_INPUT_IRQ_PIN);
 MCPOutput mcp_output0(i2c0, MCP_OUTPUT_ADDR);
+static Input* inputs[] = {
+    &mcp_button0,
+};
 
 
 static Config* config[] = {
@@ -54,7 +57,9 @@ int main(void)
     gpio_pull_up(I2C_GPIO_PIN_SCL);
 
     int err = 0;
-    err |= mcp_button0.init();
+    for (size_t i = 0; i < TU_ARRAY_SIZE(inputs); ++i) {
+        err |= inputs[i]->init();
+    }
     err |= mcp_output0.init();
     err |= led_init();
 
@@ -94,19 +99,29 @@ int main(void)
     }
 
     printf("hello running\n");
+    hid_button_report_t hid_report;
+    bool dirty = false;
 
     // main run loop
     absolute_time_t nextSampleTime = get_absolute_time();
     while (1) {
         // TinyUSB device task | must be called regurlarly
         tud_task();
+        dirty = false;
 
+        for (size_t i = 0; i < TU_ARRAY_SIZE(inputs); ++i) {
+            if(inputs[i]->changed()) {
+                for (size_t j = 0; j < TU_ARRAY_SIZE(config); ++j) {
+                    if(config[j]->hardware_data_source == inputs[i]) {
+                        dirty |= config[j]->process(&hid_report, &hid_incoming_data);
+                    }
+                }
+            }
+        }
         if(mcp_button0.changed()) {
             uint16_t button_state = mcp_button0.read();
-            printf("%02X state \n", button_state);
             mcp_output0.write(button_state);
         }
-        sleep_us(0);
 
         if (time_reached(nextSampleTime)) {
             nextSampleTime = make_timeout_time_ms(100);
@@ -120,9 +135,10 @@ int main(void)
         }
 
 
-        //hid_task(dirty, &output);
+        hid_task(dirty, &hid_report);
 
         led_task(led_state);
+        sleep_us(0); // make printing work?
     }
 
     // indicate no error
@@ -165,27 +181,24 @@ void tud_resume_cb(void)
 //--------------------------------------------------------------------+
 // Every 10ms, we will sent 1 report for each HID profile (keyboard, mouse etc ..)
 // tud_hid_report_complete_cb() is used to send the next report after previous one is complete
-static uint16_t btn;
-void hid_task(bool dirty, uint16_t* inputs)
+void hid_task(bool dirty, hid_button_report_t* report)
 {
-    btn = *inputs;
     // Poll every 10ms
-    const uint32_t interval_ms = 10;
-    static uint32_t start_ms = 0;
+    static absolute_time_t nextReport = get_absolute_time();
 
-    if (!dirty && (board_millis() - start_ms < interval_ms)) {
+    if (!dirty && ! time_reached(nextReport)) {
         return; // not enough time
     }
-    start_ms += interval_ms;
+    nextReport = make_timeout_time_ms(10);
 
     // Remote wakeup
-    if (tud_suspended() && btn) {
+    if (tud_suspended() && report->buttons) {
         // Wake up host if we are in suspend mode
         // and REMOTE_WAKEUP feature is enabled by host
         tud_remote_wakeup();
     } else {
         // Send the 1st of report chain, the rest will be sent by tud_hid_report_complete_cb()
-        send_hid_report(REPORT_ID_GAMEPAD, btn);
+        send_hid_report(REPORT_ID_GAMEPAD, report);
     }
 }
 
@@ -200,7 +213,7 @@ void tud_hid_report_complete_cb(uint8_t instance, uint8_t const* report, uint16_
     uint8_t next_report_id = report[0] + 1u;
 
     if (next_report_id < REPORT_ID_COUNT) {
-        send_hid_report(next_report_id, btn);
+        //send_hid_report(next_report_id, btn);
     }
 }
 
@@ -254,7 +267,7 @@ void tud_hid_set_report_cb(uint8_t instance,
     }
 }
 
-static void send_hid_report(uint8_t report_id, uint16_t btn)
+static void send_hid_report(uint8_t report_id, hid_button_report_t* report)
 {
     // skip if hid is not ready yet
     if (!tud_hid_ready())
@@ -263,20 +276,15 @@ static void send_hid_report(uint8_t report_id, uint16_t btn)
     switch (report_id) {
         case REPORT_ID_GAMEPAD: {
             // use to avoid send multiple consecutive zero report for keyboard
-            static bool has_gamepad_key = false;
+            static bool last_report_had_buttons = false;
 
-            hid_button_report_t report = {
-                .buttons = btn,
-            };
+            if (report->buttons) {
+                tud_hid_report(REPORT_ID_GAMEPAD, report, sizeof(*report));
 
-            if (btn) {
-                tud_hid_report(REPORT_ID_GAMEPAD, &report, sizeof(report));
-
-                has_gamepad_key = true;
-            } else {
-                if (has_gamepad_key)
-                    tud_hid_report(REPORT_ID_GAMEPAD, &report, sizeof(report));
-                has_gamepad_key = false;
+                last_report_had_buttons = true;
+            } else if (last_report_had_buttons) {
+                tud_hid_report(REPORT_ID_GAMEPAD, report, sizeof(*report));
+                last_report_had_buttons = false;
             }
         } break;
 

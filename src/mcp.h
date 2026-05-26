@@ -6,7 +6,9 @@
 
 #include <mcp23017.h>
 
-class MCPInput : virtual public Mcp23017
+#include "input.h"
+
+class MCPInput : virtual public Mcp23017, public Input
 {
 protected:
     uint interrupt_pin;
