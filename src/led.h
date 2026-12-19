@@ -1,6 +1,8 @@
 #pragma once
+/**
+ * handles the onboard LED blinking state
+ **/
 
-#include <mcp23017.h>
 #include <stddef.h>
 
 typedef enum {

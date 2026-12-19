@@ -5,9 +5,9 @@
 #include <pico/stdio.h>
 #include <tusb.h>
 
-#include <QuadratureDecoder.h>
 
 #include "config_button.h"
+#include "input_quadrature.h"
 #include "hid.h"
 #include "led.h"
 #include "mcp.h"
@@ -18,7 +18,8 @@
 #define MCP_OUTPUT_ADDR        0x27
 #define MCP_INPUT_IRQ_PIN 6
 
-#define QUAD_ENC_BASE 2 // also does 3
+#define QUAD_ENC_BASE_0 2
+#define QUAD_ENC_BASE_1 26
 
 #define I2C_GPIO_PIN_SDA 4
 #define I2C_GPIO_PIN_SCL 5
@@ -32,9 +33,13 @@ static led_state_t led_state = BLINK_NOT_MOUNTED;
 static hid_incoming_data_t hid_incoming_data;
 
 MCPInput mcp_button0(i2c0, MCP_INPUT_ADDR, MCP_INPUT_IRQ_PIN);
+InputQuadrature quad0(QUAD_ENC_BASE_0);
+InputQuadrature quad1(QUAD_ENC_BASE_1);
 MCPOutput mcp_output0(i2c0, MCP_OUTPUT_ADDR);
 static Input* inputs[] = {
     &mcp_button0,
+    &quad0,
+    &quad1,
 };
 
 
@@ -75,10 +80,6 @@ int main(void)
     int32_t lastCounter0 = 0;
     int32_t lastCounter1 = 0;
 
-    decoder.init(pio0);
-    int32_t index0 = decoder.addQuadratureEncoder(QUAD_ENC_BASE);
-    int32_t index1 = decoder.addQuadratureEncoder(26);
-
     // TinyUSB board init callback after init
     if (board_init_after_tusb) {
         board_init_after_tusb();
@@ -103,7 +104,6 @@ int main(void)
     bool dirty = false;
 
     // main run loop
-    absolute_time_t nextSampleTime = get_absolute_time();
     while (1) {
         // TinyUSB device task | must be called regurlarly
         tud_task();
@@ -122,18 +122,6 @@ int main(void)
             uint16_t button_state = mcp_button0.read();
             mcp_output0.write(button_state);
         }
-
-        if (time_reached(nextSampleTime)) {
-            nextSampleTime = make_timeout_time_ms(100);
-            int32_t currCounter0 = decoder.getCount(index0);
-            int32_t deltaCounter0 = currCounter0 - lastCounter0;
-            lastCounter0 = currCounter0;
-            int32_t currCounter1 = decoder.getCount(index1);
-            int32_t deltaCounter1 = currCounter1 - lastCounter1;
-            lastCounter1 = currCounter1;
-            printf("curr0: %ld, delta0: %ld; curr1: %ld, delta1: %ld\n", currCounter0, deltaCounter0, currCounter1, deltaCounter1);
-        }
-
 
         hid_task(dirty, &hid_report);
 

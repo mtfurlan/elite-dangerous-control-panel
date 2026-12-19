@@ -3,6 +3,10 @@
 #include "hid.h"
 #include "mcp.h"
 
+/**
+ * a Config is a mapping between an Input (hardware data source), Output(todo), and the hid reports
+ **/
+
 class Config
 {
 public:

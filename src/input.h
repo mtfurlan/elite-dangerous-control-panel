@@ -1,4 +1,7 @@
 #pragma once
+/**
+ * an input is a hardware data source like a button or whatever
+ **/
 class Input
 {
     public:

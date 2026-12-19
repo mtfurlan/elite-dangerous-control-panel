@@ -7,6 +7,7 @@ target_sources(${BINARY} PUBLIC
     mcp.cpp
     config.cpp
     config_button.cpp
+    input_quadrature.cpp
 )
 # Make sure TinyUSB can find hid.h
 target_include_directories(${BINARY} PUBLIC
