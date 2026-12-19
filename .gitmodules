@@ -6,8 +6,8 @@
 	url = git@github.com:adamboardman/pico-interfaces.git
 [submodule "vendor/pico-sdk"]
 	path = vendor/pico-sdk
-	url = git@github.com:will-v-pi/pico-sdk.git
-	branch = reset-lib
+	url = git@github.com:raspberrypi/pico-sdk.git
+	branch = master
 [submodule "vendor/QuadratureDecoder"]
 	path = vendor/QuadratureDecoder
 	url = git@github.com:mtfurlan/QuadratureDecoder.git

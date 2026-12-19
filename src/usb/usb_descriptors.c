@@ -7,7 +7,7 @@
 #include "usb_descriptors.h"
 
 #include <bsp/board_api.h>
-#include <pico/usb_reset_interface_device.h>
+#include <pico/usb_reset.h>
 #include <tusb.h>
 
 #include "hid.h"
@@ -82,9 +82,8 @@ uint8_t const* tud_hid_descriptor_report_cb(uint8_t instance);
 
 enum { ITF_NUM_CDC = 0, ITF_NUM_CDC_DATA, ITF_NUM_HID, ITF_NUM_RPI_RESET, ITF_NUM_TOTAL };
 
-static_assert(
-        ITF_NUM_RPI_RESET == PICO_STDIO_USB_RESET_INTERFACE_MS_OS_20_DESCRIPTOR_ITF,
-        "ITF_NUM_RPI_RESET must be equal to the PICO_STDIO_USB_RESET_INTERFACE_MS_OS_20_DESCRIPTOR_ITF set in CMakeLists.txt");
+static_assert(ITF_NUM_RPI_RESET == PICO_USB_RESET_MS_OS_20_DESCRIPTOR_ITF,
+        "ITF_NUM_RPI_RESET must be equal to the PICO_USB_RESET_MS_OS_20_DESCRIPTOR_ITF set in CMakeLists.txt");
 
 // total length of configuration descriptor
 #define CONFIG_TOTAL_LEN                                                     \

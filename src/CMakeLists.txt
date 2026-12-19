@@ -31,7 +31,7 @@ target_compile_definitions(${BINARY} PUBLIC
     # use SDK MS_OS_20 descriptor, as this doesn't have a custom one
     PICO_STDIO_USB_RESET_INTERFACE_SUPPORT_MS_OS_20_DESCRIPTOR=1
     # pass the interface number to the SDK MS_OS_20 descriptor
-    PICO_STDIO_USB_RESET_INTERFACE_MS_OS_20_DESCRIPTOR_ITF=3
+    PICO_USB_RESET_MS_OS_20_DESCRIPTOR_ITF=3
 )
 
 target_link_libraries(${BINARY} PRIVATE pico_mcp23017 QuadratureDecoder)
